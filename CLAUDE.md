@@ -46,7 +46,8 @@ S = {
   forums:  [{ id, who, date, questions, takeaways, done }]   // 5 conversas com executivos
 }
 ```
-Ao mudar o formato, subir `v` e escrever uma migração em `load()`; nunca descartar o progresso salvo.
+Ao mudar o formato, subir `v` e acrescentar um passo em `migrate()` (usada por `load()` e pela importação
+de backup); nunca descartar o progresso salvo. Importar sobre progresso existente pede confirmação.
 
 ### Regras de calendário (`planFor`)
 - Semana n = dias desde `meta.start` / 7 + 1. Módulos ocupam as semanas 1–5, 6–9, 10–15, 16–18, 19–22.
@@ -88,5 +89,7 @@ Pedido do Raul: zelo e layout "nível C-Level Big Tech", identidade própria.
 - Depois de qualquer mudança de interface, rodar a verificação e olhar as capturas:
   ```
   python3 -m http.server 8765 &
-  python3 scripts/check.py http://localhost:8765/index.html   # requer playwright; gera PNGs no diretório atual
+  node scripts/check.js http://localhost:8765/index.html [pasta-das-capturas]   # requer Playwright para Node
   ```
+  O script sai com código 1 se houver erro de console ou verificação falha (persistência, importação de
+  backup com confirmação, migração, rolagem lateral).
