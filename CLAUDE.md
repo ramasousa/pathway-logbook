@@ -21,7 +21,7 @@ as notas de coaching. Programa completo e raciocínio: `docs/PROGRAM.md`.
 - Funciona: quatro abas (Today, Program, Journey, Settings), modo Edit, tema auto/claro/escuro, backup
   por exportar/importar JSON, persistência em `localStorage`.
 - Verificado em Chromium headless, 390px e 1200px, temas claro e escuro, sem erros de console.
-- Ainda não publicado no Vercel. Ainda sem repositório Git.
+- Repositório: https://github.com/ramasousa/pathway-logbook (branch `main`). Ainda não publicado no Vercel.
 
 ## Arquitetura
 - Um único `index.html` com CSS e JS inline, sem build e sem dependências. Fontes auto-hospedadas em `fonts/`.
@@ -68,7 +68,7 @@ Pedido do Raul: zelo e layout "nível C-Level Big Tech", identidade própria.
   independente e não dá certificado; manter.
 
 ## Próximos passos combinados ou oferecidos
-1. Criar repositório Git e publicar no Vercel (site estático, preset "Other").
+1. Publicar no Vercel importando este repositório (site estático, preset "Other").
 2. Sincronização entre aparelhos (celular e iPad). Proposta: Supabase com login por magic link, uma tabela
    `logbooks(user_id, state jsonb, updated_at)` com RLS por usuário, `localStorage` como cache offline e
    resolução "última gravação vence". O Raul ainda não confirmou.
