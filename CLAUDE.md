@@ -18,16 +18,22 @@ as notas de coaching. Programa completo e raciocínio: `docs/PROGRAM.md`.
   interface sem ele pedir.
 
 ## Estado atual (7/dez/2026)
-- Funciona: quatro abas (Today, Program, Journey, Settings), modo Edit, tema auto/claro/escuro, backup
-  por exportar/importar JSON, persistência em `localStorage`.
+- Funciona: três abas (Today, Route, Logbook) mais Settings na engrenagem; edição por leg ("Edit this leg"),
+  tema auto/claro/escuro, backup por exportar/importar JSON, persistência em `localStorage`.
+- Today é um passo a passo: painel com o que estudar no dia, registrar o tempo, escrever a nota. A faixa da
+  semana (7 dias) escolhe o dia. Route lista as cinco legs; a página de cada leg junta estudo, entregável,
+  coaching e conversa com executivo. Logbook mostra o histórico por semana e copia as notas para o professor.
 - Verificado em Chromium headless, 390px e 1200px, temas claro e escuro, sem erros de console.
-- Repositório: https://github.com/ramasousa/pathway-logbook (branch `main`). Ainda não publicado no Vercel.
+- Repositório: https://github.com/ramasousa/pathway-logbook (branch `main`).
+- Publicado no Vercel (time velo-ai, projeto `pathway-logbook`): https://pathway-logbook.vercel.app. Cada push
+  na `main` publica.
 
 ## Arquitetura
 - Um único `index.html` com CSS e JS inline, sem build e sem dependências. Fontes auto-hospedadas em `fonts/`.
 - Estado em um objeto `S`, salvo em `localStorage` na chave `pathway.logbook.v1`. Estado de interface em `U`.
-- Renderização: funções `viewToday/viewProgram/viewJourney/viewSettings` devolvem strings HTML; `render()`
-  troca o `innerHTML` de `#view`.
+- Renderização: funções `viewToday/viewRoute/viewLeg/viewLog/viewSettings` devolvem strings HTML; `render()`
+  troca o `innerHTML` de `#view`. `brief(d)` traduz o plano do dia em texto para o painel de Today.
+- `journey[i]` e `forums[i]` pertencem à leg `i` e aparecem na página dela.
 - Eventos por delegação no `document`: `data-act` (cliques), `data-bind="caminho.no.estado"` (inputs; grava
   sem re-renderizar para não perder o foco), `data-rerender` (grava e re-renderiza no `change`).
 - Conteúdo inicial do programa em `defaults()`. O usuário edita tudo pelo app; `defaults()` só vale para
@@ -56,11 +62,16 @@ de backup); nunca descartar o progresso salvo. Importar sobre progresso existent
 - Feriados de `meta.holidays` não contam como sessão planejada e não quebram a sequência.
 
 ## Direção de design (não usar o design system Velo.ai)
-Pedido do Raul: zelo e layout "nível C-Level Big Tech", identidade própria.
+Pedido do Raul: zelo e layout "nível C-Level Big Tech", identidade própria. A primeira versão (caixas brancas
+com borda sobre fundo cinza, grade de 22 semanas, botão Edit global, aba Journey só de formulários) foi
+rejeitada por ele em 7/dez como "anos 2000" e difícil de entender. Não voltar a isso.
+- Uma coisa por tela, e a tela diz o que fazer em seguida. Sem caixas com borda: página limpa, espaço e
+  fios finos só em listas. O único bloco de destaque é o painel escuro da sessão do dia.
+- Alvos de toque de 44px ou mais; ações principais em botão largo.
 - Conceito: diário de bordo de piloto. Horas logadas, cinco "legs", a rota das 22 semanas como herói da tela.
   Vem da fala dele de "alçar esses voos". Manter o conceito sóbrio, sem ilustrações de avião.
-- Cores: ink `#10222E`, haze `#EDF1F4`, sheet `#FFFFFF`, line `#CBD5DC`, azul de curso `#1D5FD1`,
-  âmbar `#B87400` (hoje e pendências). Tema escuro definido nas variáveis CSS.
+- Cores: fundo `#FFFFFF`, ink `#10222E`, superfície `#F1F4F7`, linha `#DDE4EA`, azul de curso `#1D5FD1`,
+  âmbar `#B87400` (hoje e pendências), verde `#1E7A55` (feito). Tema escuro definido nas variáveis CSS.
 - Tipos: Bricolage Grotesque (títulos, levemente condensado) e Instrument Sans (texto). Numerais tabulares.
 - Evitar: creme com serifada e terracota, rótulos em caixa alta, fonte mono para rótulos, cartões idênticos
   com sombra, setas em botões, animações de entrada. Movimento só em resposta a uma ação.
@@ -69,12 +80,10 @@ Pedido do Raul: zelo e layout "nível C-Level Big Tech", identidade própria.
   independente e não dá certificado; manter.
 
 ## Próximos passos combinados ou oferecidos
-1. Publicar no Vercel importando este repositório (site estático, preset "Other").
-2. Sincronização entre aparelhos (celular e iPad). Proposta: Supabase com login por magic link, uma tabela
+1. Sincronização entre aparelhos (celular e iPad). Proposta: Supabase com login por magic link, uma tabela
    `logbooks(user_id, state jsonb, updated_at)` com RLS por usuário, `localStorage` como cache offline e
    resolução "última gravação vence". O Raul ainda não confirmou.
-3. Ideias ainda não pedidas: PWA instalável, lembrete diário, exportar as notas em inglês da semana para o
-   professor, tela de revisão de cada leg.
+2. Ideias ainda não pedidas: PWA instalável, lembrete diário, tela de revisão de cada leg.
 
 ## Perguntas em aberto com o Raul
 - As 2h de fim de semana são no total (assumido) ou por dia?
