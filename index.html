@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10222E">
+<title>Pathway Logbook</title>
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Bricolage Grotesque Variable";src:url(fonts/bricolage.woff2) format("woff2-variations");font-weight:200 800;font-stretch:75% 100%;font-display:swap}
+@font-face{font-family:"Instrument Sans Variable";src:url(fonts/instrument.woff2) format("woff2-variations");font-weight:400 700;font-display:swap}
+:root{
+  --haze:#EDF1F4; --sheet:#FFFFFF; --ink:#10222E; --muted:#566874; --line:#CBD5DC;
+  --blue:#1D5FD1; --blue-soft:#DCE7FA; --amber:#B87400; --amber-soft:#FBEBCB; --ok:#1E7A55;
+  --display:"Bricolage Grotesque Variable","Bricolage Grotesque",system-ui,sans-serif;
+  --body:"Instrument Sans Variable","Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+:root[data-theme="dark"]{
+  --haze:#0C1820; --sheet:#132430; --ink:#E6EDF2; --muted:#93A6B3; --line:#2A3D4A;
+  --blue:#7FAEFF; --blue-soft:#1B3350; --amber:#F2B33D; --amber-soft:#3A2E12; --ok:#5FD3A0;
+}
+@media (prefers-color-scheme:dark){
+  :root[data-theme="auto"]{
+    --haze:#0C1820; --sheet:#132430; --ink:#E6EDF2; --muted:#93A6B3; --line:#2A3D4A;
+    --blue:#7FAEFF; --blue-soft:#1B3350; --amber:#F2B33D; --amber-soft:#3A2E12; --ok:#5FD3A0;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;overflow-x:hidden;background:var(--haze);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;
+  font-variant-numeric:tabular-nums;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:var(--display);margin:0;font-weight:650;letter-spacing:-0.02em;line-height:1.1}
+p{margin:0}
+a{color:var(--blue);text-underline-offset:3px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+
+/* masthead */
+.mast{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 6px}
+.brand{font-family:var(--display);font-weight:750;font-size:19px;letter-spacing:-0.02em}
+.brand small{display:block;font-family:var(--body);font-weight:450;font-size:13px;color:var(--muted);letter-spacing:0}
+.mast-tools{display:flex;gap:8px}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:550}
+.ghost[aria-pressed="true"]{background:var(--ink);color:var(--haze);border-color:var(--ink)}
+
+/* tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--sheet);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{background:none;border:0;padding:14px 4px 13px;font-weight:550;font-size:14px;color:var(--muted);position:relative}
+.tabs button[aria-current="page"]{color:var(--ink)}
+.tabs button[aria-current="page"]::before{content:"";position:absolute;top:-1px;left:22%;right:22%;height:3px;background:var(--blue);border-radius:0 0 3px 3px}
+@media(min-width:760px){
+  body{padding-bottom:40px}
+  .tabs{position:static;border:0;background:none;display:flex;gap:4px;max-width:860px;margin:0 auto;padding:6px 20px 0}
+  .tabs button{padding:8px 14px;border-radius:999px;font-size:15px}
+  .tabs button[aria-current="page"]{background:var(--ink);color:var(--haze)}
+  .tabs button[aria-current="page"]::before{display:none}
+}
+
+/* hero: the route */
+.hero{padding:28px 0 8px}
+.hero h1{font-size:clamp(34px,8.4vw,60px);font-weight:700;font-stretch:88%}
+.hero .where{color:var(--muted);margin-top:10px;font-size:17px;max-width:56ch}
+.route{margin:26px 0 6px;display:flex;gap:5px;align-items:stretch}
+.leg{position:relative;display:flex;gap:6px;flex-direction:column;min-width:0}
+.leg-bar{display:flex;gap:2px;height:30px}
+.wk{flex:1;border-radius:3px;background:var(--line);border:0;padding:0;min-width:0}
+.wk.past{background:var(--ink)}
+.wk.now{background:var(--amber)}
+.leg-name{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
+.leg.cur .leg-name{color:var(--ink)}
+@media(max-width:759px){.leg-name .t{display:none}}
+.route-ends{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+
+/* sheets */
+.sheet{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:18px}
+.sheet h2{font-size:22px}
+.sub{color:var(--muted);font-size:14.5px;margin-top:4px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+
+/* ledger */
+.ledger{display:grid;grid-template-columns:repeat(2,1fr);margin-top:18px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--sheet)}
+.ledger div{padding:14px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ledger div:nth-child(2n){border-right:0}
+.ledger div:nth-last-child(-n+2){border-bottom:0}
+.ledger b{font-family:var(--display);font-size:26px;font-weight:650;letter-spacing:-0.02em;display:block;line-height:1.1}
+.ledger span{font-size:13.5px;color:var(--muted)}
+.ledger i{display:block;height:4px;background:var(--line);border-radius:2px;margin-top:9px;overflow:hidden;font-style:normal}
+.ledger i u{display:block;height:100%;background:var(--blue);text-decoration:none}
+@media(min-width:760px){
+  .ledger{grid-template-columns:repeat(4,1fr)}
+  .ledger div{border-bottom:0}
+  .ledger div:nth-child(2n){border-right:1px solid var(--line)}
+  .ledger div:last-child{border-right:0}
+}
+
+/* session */
+.plan{display:inline-block;background:var(--blue-soft);color:var(--blue);font-weight:600;font-size:13.5px;padding:3px 10px;border-radius:999px}
+.plan.rest{background:var(--haze);color:var(--muted)}
+.plan.write{background:var(--amber-soft);color:var(--amber)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:8px;padding:9px 13px;font-weight:550;min-width:58px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--haze);border-color:var(--ink)}
+textarea,input[type=text],input[type=url],input[type=date],input[type=number],select{
+  width:100%;background:var(--haze);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{min-height:92px;resize:vertical;line-height:1.45}
+label.f{display:block;font-size:13.5px;color:var(--muted);font-weight:550;margin:14px 0 5px}
+.next{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);font-size:15px}
+.next b{font-weight:600}
+
+/* day grid */
+.grid{display:grid;grid-template-columns:repeat(22,1fr);gap:3px;margin-top:14px}
+.day{aspect-ratio:1;border-radius:3px;border:0;padding:0;background:var(--haze);min-width:0}
+.day.plan-d{background:var(--line)}
+.day.l1{background:color-mix(in srgb,var(--blue) 45%,var(--sheet))}
+.day.l2{background:var(--blue)}
+.day.hol{background:repeating-linear-gradient(45deg,var(--line),var(--line) 2px,transparent 2px,transparent 4px)}
+.day.today{outline:2px solid var(--amber);outline-offset:1px}
+.day.sel{outline:2px solid var(--ink);outline-offset:1px}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:12px}
+.key s{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px;text-decoration:none}
+
+/* program */
+.mod{padding:0;overflow:hidden}
+.mod-head{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:18px 20px}
+.num{font-family:var(--display);font-weight:750;font-size:34px;line-height:1;width:30px;color:var(--line)}
+.mod.cur .num{color:var(--amber)} .mod.done .num{color:var(--ok)}
+.mod-head h2{font-size:20px}
+.pct{font-weight:600;font-size:14px;color:var(--muted)}
+.mod-body{padding:0 20px 20px}
+.thesis{color:var(--muted);max-width:62ch;font-size:15.5px}
+.items{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}
+.items li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.box{width:24px;height:24px;border-radius:6px;border:1.5px solid var(--muted);background:transparent;padding:0;display:grid;place-items:center;margin-top:1px}
+.box[aria-checked="true"]{background:var(--blue);border-color:var(--blue)}
+.box svg{width:14px;height:14px;stroke:var(--sheet);fill:none;stroke-width:3;opacity:0}
+.box[aria-checked="true"] svg{opacity:1}
+.it-title{font-weight:550}
+.it-done .it-title{color:var(--muted);text-decoration:line-through}
+.it-src{font-size:13.5px;color:var(--muted)}
+.hrs{font-size:14px;color:var(--muted);font-weight:550;white-space:nowrap}
+.edit-row{display:grid;gap:6px;grid-template-columns:1fr 72px}
+.edit-row .full{grid-column:1/-1}
+.del{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:13.5px;padding:4px 0;justify-self:start}
+.deliv{margin-top:16px;background:var(--haze);border-radius:10px;padding:14px}
+.deliv h3{font-size:16px;font-family:var(--body);font-weight:600;letter-spacing:0;line-height:1.35}
+.two{display:grid;gap:10px;grid-template-columns:1fr}
+@media(min-width:620px){.two{grid-template-columns:180px 1fr}}
+.btn{background:var(--ink);color:var(--haze);border:0;border-radius:8px;padding:11px 16px;font-weight:600}
+.btn.line{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.warn{background:transparent;color:var(--amber);border:1px solid var(--amber)}
+
+.pair{display:grid;gap:18px}
+@media(min-width:760px){.pair{grid-template-columns:1fr 1fr}}
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--haze);
+  padding:9px 16px;border-radius:999px;font-size:14px;font-weight:550;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.toast.on{opacity:1}
+.foot{color:var(--muted);font-size:13px;margin:26px 0 0;max-width:70ch}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="mast">
+    <div class="brand">Pathway Logbook<small id="owner"></small></div>
+    <div class="mast-tools">
+      <button class="ghost" data-act="theme" id="themeBtn" aria-label="Switch colour theme">Theme</button>
+      <button class="ghost" data-act="edit" id="editBtn" aria-pressed="false">Edit</button>
+    </div>
+  </header>
+</div>
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="today">Today</button>
+  <button data-tab="program">Program</button>
+  <button data-tab="journey">Journey</button>
+  <button data-tab="settings">Settings</button>
+</nav>
+<main class="wrap" id="view"></main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ---------- Program content (editable in the app; this is only the starting point) ---------- */
+const KEY = 'pathway.logbook.v1';
+const uid = () => Math.random().toString(36).slice(2, 9);
+const item = (title, src, url, hours) => ({ id: uid(), title, src, url, hours, done: false });
+
+function defaults() {
+  return {
+    v: 1,
+    meta: { owner: 'Raul Sousa', start: '2026-12-07', weeks: 22, target: 126, theme: 'auto',
+      holidays: ['2026-12-25', '2027-01-01', '2027-02-08', '2027-02-09', '2027-03-26', '2027-04-21'] },
+    log: {},
+    modules: [
+      { id: uid(), title: 'The big picture', weeks: [1, 5],
+        thesis: 'Trade the platform lens for the lens of someone who answers for the whole business: global context, competitive strategy and scenarios.',
+        items: [
+          item('Competitive Strategy', 'LMU Munich, Tobias Kretschmer, on Coursera', 'https://www.coursera.org/learn/competitive-strategy', 12),
+          item('World Economic Outlook, chapter 1', 'IMF, latest edition', '', 4),
+          item('Scenario planning method', 'Shell public scenarios as a model', '', 3),
+          item('Journey: your life story, plus first coaching session', 'With Claude, in English', '', 4),
+          item('Write the deliverable', '', '', 4)
+        ],
+        deliverable: { title: 'Agentic banking 2030: three scenarios for a Tier-1 bank (two-page memo)', status: 'todo', url: '' } },
+      { id: uid(), title: 'Economy, governance and digital', weeks: [6, 9],
+        thesis: 'What a board discusses and a technology leader rarely studies: macroeconomics, markets and corporate governance.',
+        items: [
+          item('Financial Markets, eight selected lectures', 'Yale, Robert Shiller, Open Yale Courses', 'https://oyc.yale.edu/economics/econ-252-11/lecture-1', 10),
+          item('Principles of Corporate Governance', 'OECD, and the IBGC code for Brazil', '', 5),
+          item('Platforms, jobs to be done, blockchain: quick review', 'You already run on these', '', 2),
+          item('Journey: the give/take map, plus coaching session', 'With Claude, in English', '', 3),
+          item('Write the deliverable', '', '', 4)
+        ],
+        deliverable: { title: 'Governing AI agents that move money: what the board must ask (one-page board briefing)', status: 'todo', url: '' } },
+      { id: uid(), title: 'Strategic thinking and finance', weeks: [10, 15],
+        thesis: 'The module that changes your profile most: leave it able to defend a P&L in English, in front of a CFO.',
+        items: [
+          item('Corporate Finance Online, 36 short sessions', 'NYU Stern, Aswath Damodaran', 'https://pages.stern.nyu.edu/~adamodar/New_Home_Page/classlist.htm', 10),
+          item('Corporate Finance Essentials and Think like a CFO', 'IESE on Coursera', 'https://www.coursera.org/iese', 8),
+          item('Strategic Management, part two: corporate strategy', 'University of Illinois on Coursera', '', 5),
+          item('Marketing', 'IESE, Foundations of Management', 'https://www.coursera.org/specializations/foundations-management', 4),
+          item('Journey: how to manage your career, plus coaching session', 'With Claude, in English', '', 3),
+          item('Build the model and write the deliverable', '', '', 4)
+        ],
+        deliverable: { title: 'Business case for a fictional BaaS product line: three-year P&L in three scenarios', status: 'todo', url: '' } },
+      { id: uid(), title: 'Fintech, people and operations', weeks: [16, 18],
+        thesis: 'Short on purpose. Fintech is your day job, so the time goes to managing people at scale and to operations.',
+        items: [
+          item('Organizational Behavior: How to Manage People', 'IESE on Coursera', 'https://www.coursera.org/iese', 7),
+          item('Building and Leading Effective Teams', 'MIT Open Learning', 'https://openlearning.mit.edu/news/advance-your-career-free-and-low-cost-online-courses-mit-open-learning', 3),
+          item('Operations', 'IESE on Coursera, confirm the course title', '', 3),
+          item('Journey: reverse mentoring session', 'You teach, Claude asks what a sceptical board would', '', 2),
+          item('Write the deliverable', '', '', 3)
+        ],
+        deliverable: { title: 'How a 190-person platform tribe runs: operating model, rituals and what I would change (memo)', status: 'todo', url: '' } },
+      { id: uid(), title: 'Negotiation, execution and presence', weeks: [19, 22],
+        thesis: 'Stage practice: negotiate, execute and speak as a senior executive, in English.',
+        items: [
+          item('Introduction to Negotiation', 'Yale, Barry Nalebuff, on Coursera', '', 8),
+          item('Executing Strategy for Results', 'MIT Open Learning', 'https://openlearning.mit.edu/news/advance-your-career-free-and-low-cost-online-courses-mit-open-learning', 4),
+          item('Recorded rehearsals of the apidays talk', 'Feedback from Claude and your English teacher', '', 5),
+          item('Journey: your projected future, plus final coaching session', 'With Claude, in English', '', 3),
+          item('Record and review the deliverable', '', '', 3)
+        ],
+        deliverable: { title: 'The apidays 2027 talk rehearsed end to end, and a five-minute pitch recorded in English', status: 'todo', url: '' } }
+    ],
+    journey: [
+      { id: uid(), title: 'Your life story', how: 'Tell your trajectory in English. Leave with three decision patterns and a two-minute narrative.', notes: '', commit: '', done: false },
+      { id: uid(), title: 'The give/take map', how: 'Map what you give to and receive from each key stakeholder. Pick one imbalance to correct.', notes: '', commit: '', done: false },
+      { id: uid(), title: 'How to manage your career', how: 'Make an explicit decision between the open paths, with criteria and a deadline.', notes: '', commit: '', done: false },
+      { id: uid(), title: 'Reverse mentoring', how: 'You teach the module. Claude asks the questions of a sceptical board.', notes: '', commit: '', done: false },
+      { id: uid(), title: 'Your projected future', how: 'A letter from yourself in 2030, turned into three commitments for the next twelve months.', notes: '', commit: '', done: false }
+    ],
+    forums: [1, 2, 3, 4, 5].map(() => ({ id: uid(), who: '', date: '', questions: '', takeaways: '', done: false }))
+  };
+}
+
+/* ---------- State ---------- */
+let S = load();
+const U = { tab: 'today', edit: false, open: {}, day: null };
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) { const s = JSON.parse(raw); if (s && s.modules && s.meta) return s; }
+  } catch (e) { /* storage blocked: run in memory */ }
+  return defaults();
+}
+let saveTimer;
+function save(quiet) {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); if (!quiet) toast('Saved'); }
+  catch (e) { toast('This browser is not saving. Export a backup in Settings.'); }
+}
+function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(() => save(true), 400); }
+
+/* ---------- Dates ---------- */
+const DAY = 86400000;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const diffDays = (a, b) => Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / DAY);
+const fmt = (d, o) => d.toLocaleDateString('en-GB', o || { day: 'numeric', month: 'short' });
+const today = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+const start = () => parse(S.meta.start);
+const end = () => addDays(start(), S.meta.weeks * 7 - 3);           // Friday of the last week
+const weekOf = d => Math.floor(diffDays(d, start()) / 7) + 1;        // 1-based, may be out of range
+const modIndexOfWeek = w => S.modules.findIndex(m => w >= m.weeks[0] && w <= m.weeks[1]);
+
+function planFor(d) {
+  const w = weekOf(d), dow = (d.getDay() + 6) % 7;                    // 0 = Monday
+  if (w < 1 || w > S.meta.weeks) return { kind: 'rest', label: 'Outside the program', mins: 0 };
+  if (S.meta.holidays.includes(iso(d))) return { kind: 'rest', label: 'Holiday, optional', mins: 0, hol: true };
+  if (dow <= 3) return { kind: 'study', label: 'Study: 40 minutes of content, 20 of notes in English', mins: 60 };
+  if (dow === 4) return w % 2 ? { kind: 'study', label: 'Apply: analyse one real decision from this week', mins: 60 }
+                              : { kind: 'study', label: 'Coaching session with Claude, in English', mins: 60 };
+  if (w % 2 === 0 && dow === 5) return { kind: 'write', label: 'Long weekend: write the deliverable', mins: 120 };
+  if (w % 2 === 0 && dow === 6) return { kind: 'write', label: 'Long weekend: write the deliverable, if Saturday slipped', mins: 0 };
+  return { kind: 'rest', label: 'Rest', mins: 0 };
+}
+
+/* ---------- Derived numbers ---------- */
+const minsOn = k => (S.log[k] && S.log[k].mins) || 0;
+const hoursLogged = () => Object.values(S.log).reduce((a, e) => a + (e.mins || 0), 0) / 60;
+const modHours = m => m.items.reduce((a, i) => a + (+i.hours || 0), 0);
+const modDone = m => m.items.reduce((a, i) => a + (i.done ? (+i.hours || 0) : 0), 0);
+const modPct = m => { const t = modHours(m); return t ? Math.round(100 * modDone(m) / t) : 0; };
+function streak() {
+  let d = today(), n = 0, guard = 0;
+  if (!minsOn(iso(d))) d = addDays(d, -1);
+  while (guard++ < 400 && diffDays(d, start()) >= 0) {
+    const p = planFor(d);
+    if (minsOn(iso(d))) n++;
+    else if (p.mins > 0) break;
+    d = addDays(d, -1);
+  }
+  return n;
+}
+const one = n => (Math.round(n * 10) / 10).toString();
+
+/* ---------- Helpers ---------- */
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const getPath = p => p.split('.').reduce((o, k) => (o == null ? o : o[k]), S);
+function setPath(p, v) {
+  const ks = p.split('.'); let o = S;
+  for (let i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null) o[ks[i]] = {}; o = o[ks[i]]; }
+  o[ks[ks.length - 1]] = v;
+}
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 1600);
+}
+const check = (path, on, label) =>
+  `<button class="box" role="checkbox" aria-checked="${on ? 'true' : 'false'}" aria-label="${esc(label)}" data-act="toggle" data-path="${path}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>`;
+
+/* ---------- Views ---------- */
+function viewToday() {
+  const t = today(), w = weekOf(t), W = S.meta.weeks;
+  const before = w < 1, after = diffDays(t, end()) > 0;
+  const cw = Math.min(Math.max(w, 1), W), mi = modIndexOfWeek(cw), m = S.modules[mi];
+  if (!U.day) U.day = iso(before ? start() : after ? end() : t);
+
+  let head, where;
+  if (before) { const n = diffDays(start(), t); head = `Starts in ${n} day${n === 1 ? '' : 's'}.`; where = `First session on ${fmt(start(), { weekday: 'long', day: 'numeric', month: 'long' })}. The first leg is “${esc(S.modules[0].title)}”.`; }
+  else if (after) { head = 'Program complete.'; where = `${one(hoursLogged())} hours logged across ${W} weeks.`; }
+  else { head = `Week ${cw} of ${W}.`; where = `Leg ${mi + 1}, “${esc(m.title)}”. ${fmt(t, { weekday: 'long', day: 'numeric', month: 'long' })}.`; }
+
+  const route = S.modules.map((mod, i) => {
+    const n = mod.weeks[1] - mod.weeks[0] + 1; let bars = '';
+    for (let k = mod.weeks[0]; k <= mod.weeks[1]; k++)
+      bars += `<span class="wk ${!before && (after || k < w) ? 'past' : ''} ${!before && !after && k === w ? 'now' : ''}" title="Week ${k}"></span>`;
+    return `<div class="leg ${!before && !after && i === mi ? 'cur' : ''}" style="flex:${n}"><div class="leg-bar">${bars}</div><div class="leg-name">${i + 1}<span class="t">. ${esc(mod.title)}</span></div></div>`;
+  }).join('');
+
+  const logged = hoursLogged(), target = +S.meta.target || 1;
+  const allH = S.modules.reduce((a, x) => a + modHours(x), 0), doneH = S.modules.reduce((a, x) => a + modDone(x), 0);
+  const pub = S.modules.filter(x => x.deliverable.status === 'published').length;
+  const bar = p => `<i><u style="width:${Math.min(100, Math.round(p * 100))}%"></u></i>`;
+
+  return `
+  <section class="hero">
+    <h1>${head}</h1>
+    <p class="where">${where}</p>
+    <div class="route" role="img" aria-label="Program route: ${W} weeks in ${S.modules.length} legs">${route}</div>
+    <div class="route-ends"><span>${fmt(start(), { day: 'numeric', month: 'short', year: 'numeric' })}</span><span>${fmt(end(), { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
+  </section>
+  ${session()}
+  <div class="ledger">
+    <div><b>${one(logged)} h</b><span>logged of ${target}</span>${bar(logged / target)}</div>
+    <div><b>${allH ? Math.round(100 * doneH / allH) : 0}%</b><span>of the content done</span>${bar(allH ? doneH / allH : 0)}</div>
+    <div><b>${pub} of ${S.modules.length}</b><span>deliverables published</span>${bar(pub / S.modules.length)}</div>
+    <div><b>${streak()}</b><span>sessions in a row</span></div>
+  </div>
+  ${dayGrid()}`;
+}
+
+function session() {
+  const d = parse(U.day), p = planFor(d), e = S.log[U.day] || {}, w = weekOf(d);
+  const inRange = w >= 1 && w <= S.meta.weeks;
+  const m = inRange ? S.modules[modIndexOfWeek(w)] : null;
+  const nxt = m && m.items.find(i => !i.done);
+  const isToday = U.day === iso(today());
+  const chips = [0, 30, 60, 90, 120].map(v =>
+    `<button class="chip" data-act="mins" data-v="${v}" aria-pressed="${(e.mins || 0) === v}">${v === 0 ? 'None' : v + ' min'}</button>`).join('');
+  return `
+  <section class="sheet" id="session">
+    <div class="row spread">
+      <h2>${isToday ? 'Today’s session' : fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
+      ${isToday ? '' : `<button class="ghost" data-act="goToday">Back to today</button>`}
+    </div>
+    <p style="margin-top:10px"><span class="plan ${p.kind === 'rest' ? 'rest' : p.kind === 'write' ? 'write' : ''}">${esc(p.label)}</span></p>
+    ${inRange ? `
+    <label class="f" id="minsLabel">Time logged</label>
+    <div class="chips" role="group" aria-labelledby="minsLabel" style="margin-top:0">${chips}</div>
+    <label class="f" for="note">Note in English: three ideas and one question</label>
+    <textarea id="note" data-bind="log.${U.day}.note" placeholder="This becomes the agenda for your next English class.">${esc(e.note || '')}</textarea>
+    ${nxt ? `<p class="next">Next up in this leg: <b>${esc(nxt.title)}</b>${nxt.src ? `, ${esc(nxt.src)}` : ''}${safeUrl(nxt.url) ? `. <a href="${esc(nxt.url)}" target="_blank" rel="noopener">Open the course</a>` : ''}</p>`
+          : `<p class="next">Every item in this leg is done. Publish the deliverable in Program.</p>`}` : ''}
+  </section>`;
+}
+
+function dayGrid() {
+  const W = S.meta.weeks, t = iso(today()); let cells = '';
+  for (let r = 0; r < 7; r++) for (let c = 0; c < W; c++) {
+    const d = addDays(start(), c * 7 + r), k = iso(d), p = planFor(d), mn = minsOn(k);
+    const cls = ['day', p.hol ? 'hol' : p.mins ? 'plan-d' : '', mn >= 60 ? 'l2' : mn > 0 ? 'l1' : '', k === t ? 'today' : '', k === U.day ? 'sel' : ''].join(' ');
+    cells += `<button class="${cls}" data-act="pick" data-day="${k}" aria-label="${fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })}${mn ? ', ' + mn + ' minutes logged' : ''}"></button>`;
+  }
+  return `
+  <section class="sheet">
+    <h2>All 22 weeks</h2>
+    <p class="sub">One column per week, Monday at the top. Tap a day to log it or fix it.</p>
+    <div class="grid" style="grid-template-columns:repeat(${W},1fr)">${cells}</div>
+    <div class="key">
+      <span><s style="background:var(--line)"></s>Planned</span>
+      <span><s style="background:var(--blue)"></s>Logged</span>
+      <span><s style="outline:2px solid var(--amber)"></s>Today</span>
+    </div>
+  </section>`;
+}
+
+function viewProgram() {
+  const t = today(), w = weekOf(t), cur = modIndexOfWeek(Math.min(Math.max(w, 1), S.meta.weeks));
+  return `<section class="hero" style="padding-bottom:0"><h1>Five legs, one deliverable each.</h1>
+    <p class="where">Tick items as you finish them. Use Edit to swap a course, change the hours or add your own material.</p></section>` +
+  S.modules.map((m, i) => {
+    const open = U.open[m.id] != null ? U.open[m.id] : i === cur;
+    const a = addDays(start(), (m.weeks[0] - 1) * 7), b = addDays(start(), (m.weeks[1] - 1) * 7 + 4);
+    const pct = modPct(m), base = `modules.${i}`;
+    const items = m.items.map((it, j) => {
+      const p = `${base}.items.${j}`;
+      if (U.edit) return `<li style="grid-template-columns:1fr"><div class="edit-row">
+        <input type="text" aria-label="Title" data-bind="${p}.title" value="${esc(it.title)}">
+        <input type="number" min="0" step="0.5" aria-label="Hours" data-bind="${p}.hours" value="${esc(it.hours)}">
+        <input class="full" type="text" aria-label="Source" placeholder="Source" data-bind="${p}.src" value="${esc(it.src)}">
+        <input class="full" type="url" aria-label="Link" placeholder="https://" data-bind="${p}.url" value="${esc(it.url)}">
+        <button class="del" data-act="delItem" data-m="${i}" data-j="${j}">Remove this item</button></div></li>`;
+      const title = safeUrl(it.url) ? `<a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title)}</a>` : esc(it.title);
+      return `<li class="${it.done ? 'it-done' : ''}">${check(p + '.done', it.done, it.title)}
+        <div><div class="it-title">${title}</div>${it.src ? `<div class="it-src">${esc(it.src)}</div>` : ''}</div>
+        <div class="hrs">${esc(it.hours)} h</div></li>`;
+    }).join('');
+    const dl = m.deliverable;
+    return `<section class="sheet mod ${i === cur ? 'cur' : ''} ${pct === 100 ? 'done' : ''}">
+      <button class="mod-head" data-act="open" data-id="${m.id}" aria-expanded="${open}">
+        <span class="num">${i + 1}</span>
+        <span><h2>${esc(m.title)}</h2><span class="sub">Weeks ${m.weeks[0]} to ${m.weeks[1]}, ${fmt(a)} to ${fmt(b)}, ${one(modHours(m))} h</span></span>
+        <span class="pct">${pct}%</span>
+      </button>
+      ${open ? `<div class="mod-body">
+        ${U.edit ? `<label class="f">Leg title</label><input type="text" data-bind="${base}.title" value="${esc(m.title)}">
+                    <label class="f">What this leg is for</label><textarea data-bind="${base}.thesis">${esc(m.thesis)}</textarea>`
+                 : `<p class="thesis">${esc(m.thesis)}</p>`}
+        <ul class="items">${items}</ul>
+        ${U.edit ? `<button class="btn line" style="margin-top:12px" data-act="addItem" data-m="${i}">Add an item</button>` : ''}
+        <div class="deliv">
+          ${U.edit ? `<label class="f" style="margin-top:0">Deliverable</label><textarea data-bind="${base}.deliverable.title">${esc(dl.title)}</textarea>`
+                   : `<p class="sub" style="margin:0 0 4px">Public deliverable, in English</p><h3>${esc(dl.title)}</h3>`}
+          <div class="two" style="margin-top:12px">
+            <select aria-label="Deliverable status" data-bind="${base}.deliverable.status" data-rerender="1">
+              ${[['todo', 'Not started'], ['draft', 'Drafting'], ['published', 'Published']].map(o => `<option value="${o[0]}" ${dl.status === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}
+            </select>
+            <input type="url" aria-label="Link to the published piece" placeholder="Link to the published piece" data-bind="${base}.deliverable.url" value="${esc(dl.url)}">
+          </div>
+        </div>
+      </div>` : ''}
+    </section>`;
+  }).join('');
+}
+
+function viewJourney() {
+  const ex = S.journey.map((x, i) => `
+    <section class="sheet">
+      <div class="row" style="align-items:flex-start;flex-wrap:nowrap">${check(`journey.${i}.done`, x.done, x.title)}
+        <div style="flex:1"><h2 style="font-size:19px">${U.edit ? `<input type="text" data-bind="journey.${i}.title" value="${esc(x.title)}">` : esc(x.title)}</h2>
+        ${U.edit ? `<textarea style="margin-top:8px" data-bind="journey.${i}.how">${esc(x.how)}</textarea>` : `<p class="sub">Leg ${i + 1}. ${esc(x.how)}</p>`}</div></div>
+      <label class="f">Session notes</label><textarea data-bind="journey.${i}.notes" placeholder="What came up, in your own words.">${esc(x.notes)}</textarea>
+      <label class="f">Commitment to check at the next session</label><input type="text" data-bind="journey.${i}.commit" value="${esc(x.commit)}" placeholder="One thing, verifiable.">
+    </section>`).join('');
+  const fo = S.forums.map((f, i) => `
+    <section class="sheet">
+      <div class="row" style="flex-wrap:nowrap">${check(`forums.${i}.done`, f.done, 'Conversation ' + (i + 1))}
+        <h2 style="font-size:19px">Conversation for leg ${i + 1}</h2></div>
+      <div class="two" style="margin-top:12px;grid-template-columns:1fr">
+        <input type="text" aria-label="Who" placeholder="Who you will talk to" data-bind="forums.${i}.who" value="${esc(f.who)}">
+        <input type="date" aria-label="Date" data-bind="forums.${i}.date" value="${esc(f.date)}">
+      </div>
+      <label class="f">Three questions to bring</label><textarea data-bind="forums.${i}.questions">${esc(f.questions)}</textarea>
+      <label class="f">What you took away</label><textarea data-bind="forums.${i}.takeaways">${esc(f.takeaways)}</textarea>
+    </section>`).join('');
+  return `<section class="hero" style="padding-bottom:0"><h1>The part no course gives you.</h1>
+    <p class="where">Five coaching exercises and five conversations with senior executives, one of each per leg.</p></section>
+    <div class="pair"><div><h2 style="margin-top:26px;font-size:18px">Leadership journey</h2>${ex}</div>
+    <div><h2 style="margin-top:26px;font-size:18px">Executive conversations</h2>${fo}</div></div>`;
+}
+
+function viewSettings() {
+  return `<section class="hero" style="padding-bottom:0"><h1>Settings and backup.</h1></section>
+  <section class="sheet"><h2>Program</h2>
+    <label class="f" for="own">Name on the logbook</label><input id="own" type="text" data-bind="meta.owner" value="${esc(S.meta.owner)}">
+    <label class="f" for="st">First Monday of the program</label><input id="st" type="date" data-bind="meta.start" data-rerender="1" value="${esc(S.meta.start)}">
+    <p class="sub">Changing this moves every leg. Sessions you already logged stay on their dates.</p>
+    <label class="f" for="tg">Target hours</label><input id="tg" type="number" min="1" data-bind="meta.target" value="${esc(S.meta.target)}">
+    <label class="f" for="hol">Holidays, one date per line (YYYY-MM-DD)</label><textarea id="hol" data-act-change="holidays">${esc(S.meta.holidays.join('\n'))}</textarea>
+  </section>
+  <section class="sheet"><h2>Backup</h2>
+    <p class="sub">Progress is saved in this browser only. Export a backup to move it to another device or to keep it safe.</p>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" data-act="export">Export backup</button>
+      <button class="btn line" data-act="import">Import backup</button>
+      <button class="btn warn" data-act="reset">Reset everything</button>
+      <input type="file" id="file" accept="application/json" hidden>
+    </div>
+  </section>
+  <p class="foot">An independent, self-directed program. Its five-module shape is modelled on a public executive education brochure; it is not affiliated with or endorsed by any business school, and it grants no certificate.</p>`;
+}
+
+/* ---------- Render ---------- */
+function render() {
+  document.documentElement.dataset.theme = S.meta.theme || 'auto';
+  document.getElementById('owner').textContent = S.meta.owner ? 'Independent executive program of ' + S.meta.owner : 'Independent executive program';
+  document.getElementById('editBtn').setAttribute('aria-pressed', U.edit);
+  document.getElementById('editBtn').textContent = U.edit ? 'Done' : 'Edit';
+  document.querySelectorAll('.tabs button').forEach(b => b.dataset.tab === U.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  const v = { today: viewToday, program: viewProgram, journey: viewJourney, settings: viewSettings }[U.tab];
+  document.getElementById('view').innerHTML = v();
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click', e => {
+  const tab = e.target.closest('[data-tab]');
+  if (tab) { U.tab = tab.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act;
+  if (a === 'theme') { const o = ['auto', 'light', 'dark']; S.meta.theme = o[(o.indexOf(S.meta.theme || 'auto') + 1) % 3]; save(true); render(); toast('Theme: ' + S.meta.theme); }
+  else if (a === 'edit') { U.edit = !U.edit; if (U.edit && U.tab === 'today') U.tab = 'program'; render(); }
+  else if (a === 'toggle') { setPath(el.dataset.path, !getPath(el.dataset.path)); save(true); render(); }
+  else if (a === 'open') { const id = el.dataset.id; U.open[id] = el.getAttribute('aria-expanded') !== 'true'; render(); }
+  else if (a === 'mins') { const k = U.day; if (!S.log[k]) S.log[k] = {}; S.log[k].mins = +el.dataset.v; save(); render(); }
+  else if (a === 'pick') { U.day = el.dataset.day; render(); document.getElementById('session').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  else if (a === 'goToday') { U.day = null; render(); }
+  else if (a === 'addItem') { S.modules[+el.dataset.m].items.push(item('New item', '', '', 1)); save(true); render(); }
+  else if (a === 'delItem') { S.modules[+el.dataset.m].items.splice(+el.dataset.j, 1); save(true); render(); }
+  else if (a === 'export') {
+    const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a'); link.href = URL.createObjectURL(blob);
+    link.download = 'pathway-logbook-' + iso(today()) + '.json'; link.click(); URL.revokeObjectURL(link.href); toast('Backup exported');
+  }
+  else if (a === 'import') document.getElementById('file').click();
+  else if (a === 'reset') {
+    if (el.dataset.sure) { S = defaults(); U.day = null; save(true); render(); toast('Reset to the original program'); }
+    else { el.dataset.sure = '1'; el.textContent = 'Tap again to erase all progress'; }
+  }
+});
+document.addEventListener('input', e => {
+  const b = e.target.dataset.bind; if (!b || e.target.dataset.rerender) return;
+  setPath(b, e.target.type === 'number' ? (parseFloat(e.target.value) || 0) : e.target.value); saveSoon();
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'file' && t.files[0]) {
+    const r = new FileReader();
+    r.onload = () => { try { const s = JSON.parse(r.result); if (!s.modules || !s.meta) throw 0; S = s; U.day = null; save(true); render(); toast('Backup imported'); }
+                       catch (x) { toast('That file is not a Pathway backup'); } };
+    r.readAsText(t.files[0]); t.value = ''; return;
+  }
+  if (t.dataset.actChange === 'holidays') { S.meta.holidays = t.value.split(/\s+/).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)); save(); return; }
+  if (t.dataset.bind && t.dataset.rerender) {
+    if (t.type === 'date' && !t.value) return;
+    setPath(t.dataset.bind, t.value); U.day = null; save(); render();
+  }
+});
+window.addEventListener('pagehide', () => save(true));
+render();
+</script>
+</body>
+</html>
